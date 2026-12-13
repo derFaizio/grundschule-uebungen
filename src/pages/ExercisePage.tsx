@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { MultiplicationMatrix } from '../components/MultiplicationMatrix'
 import { subjectById } from '../data/subjects'
 import { NotFound } from './NotFound'
 
@@ -7,6 +8,7 @@ export function ExercisePage() {
   const subject = subjectById(subjectId)
   const exercise = subject?.exercises.find((item) => item.id === exerciseId)
   if (!subject || !exercise) return <NotFound />
+  if (subject.id === 'mathe' && exercise.id === 'mal-matrix') return <div className="page-container narrow-page"><MultiplicationMatrix /></div>
 
   return (
     <div className="page-container narrow-page">
