@@ -1,0 +1,21 @@
+import { Link, useParams } from 'react-router-dom'
+import { subjectById } from '../data/subjects'
+import { NotFound } from './NotFound'
+
+export function ExercisePage() {
+  const { subjectId = '', exerciseId = '' } = useParams()
+  const subject = subjectById(subjectId)
+  const exercise = subject?.exercises.find((item) => item.id === exerciseId)
+  if (!subject || !exercise) return <NotFound />
+
+  return (
+    <div className="page-container narrow-page">
+      <nav className="breadcrumb" aria-label="Brotkrumen"><Link to="/">Start</Link><span>›</span><Link to={`/${subject.id}`}>{subject.name}</Link><span>›</span><span>{exercise.title}</span></nav>
+      <section className="coming-soon-card" style={{ '--subject': subject.color, '--subject-soft': subject.softColor } as React.CSSProperties}>
+        <div className="construction-icon">{exercise.icon}<span>🚧</span></div>
+        <span className="section-kicker">{subject.name}</span><h1>{exercise.title}</h1><p className="coming-title">Kommt bald!</p><p>Wir bauen hier gerade eine spannende Übung für dich. Schau bald wieder vorbei!</p>
+        <Link className="primary-button" to={`/${subject.id}`}>Andere Übungen ansehen <span>→</span></Link>
+      </section>
+    </div>
+  )
+}
