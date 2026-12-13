@@ -1,6 +1,7 @@
 import { subjects } from '../data/subjects'
 import { SubjectCard } from '../components/SubjectCard'
 import { useGame } from '../game/useGame'
+import './Landing.css'
 
 export function Landing() {
   const { totalStars, state } = useGame()

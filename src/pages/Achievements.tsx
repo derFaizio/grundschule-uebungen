@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { badges } from '../game/badges'
 import { useGame } from '../game/useGame'
+import './Achievements.css'
 
 export function Achievements() {
   const { state, totalStars, resetProgress } = useGame()

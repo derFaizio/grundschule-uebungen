@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Exercise, Subject } from '../data/subjects'
 import { useGame } from '../game/useGame'
 import { StarMeter } from './StarMeter'
+import './ExerciseCard.css'
 
 export function ExerciseCard({ subject, exercise }: { subject: Subject; exercise: Exercise }) {
   const { state } = useGame()

@@ -1,0 +1,4 @@
+.not-found { text-align: center; padding-top: 100px; padding-bottom: 100px; }
+.not-found > span { font-size: 80px; }
+.not-found h1 { font-size: 40px; margin: 15px 0; }
+.not-found p { color: var(--muted); margin-bottom: 25px; }

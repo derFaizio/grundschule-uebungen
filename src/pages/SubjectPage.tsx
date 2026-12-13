@@ -4,6 +4,7 @@ import { ExerciseCard } from '../components/ExerciseCard'
 import { subjectById } from '../data/subjects'
 import { useGame } from '../game/useGame'
 import { NotFound } from './NotFound'
+import './SubjectPage.css'
 
 export function SubjectPage() {
   const { subjectId = '' } = useParams()

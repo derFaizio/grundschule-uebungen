@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Subject } from '../data/subjects'
 import { useGame } from '../game/useGame'
+import './SubjectCard.css'
 
 export function SubjectCard({ subject, featured = false }: { subject: Subject; featured?: boolean }) {
   const { state } = useGame()

@@ -1,0 +1,2 @@
+.star-meter { display: flex; gap: 3px; color: #ddd8e2; font-size: 18px; line-height: 1; margin-top: 7px; }
+.star-meter .earned { color: #f5b61e; }

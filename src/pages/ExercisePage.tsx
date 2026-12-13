@@ -1,8 +1,10 @@
 import { Link, useParams } from 'react-router-dom'
+import { ArithmeticPractice } from '../components/ArithmeticPractice'
 import { MultiplicationMatrix } from '../components/MultiplicationMatrix'
 import { MultiplicationPractice } from '../components/MultiplicationPractice'
 import { subjectById } from '../data/subjects'
 import { NotFound } from './NotFound'
+import './ExercisePage.css'
 
 export function ExercisePage() {
   const { subjectId = '', exerciseId = '' } = useParams()
@@ -11,6 +13,7 @@ export function ExercisePage() {
   if (!subject || !exercise) return <NotFound />
   if (subject.id === 'mathe' && exercise.id === 'einmaleins') return <div className="page-container narrow-page"><MultiplicationPractice /></div>
   if (subject.id === 'mathe' && exercise.id === 'mal-matrix') return <div className="page-container narrow-page"><MultiplicationMatrix /></div>
+  if (subject.id === 'mathe' && (exercise.id === 'plus-minus' || exercise.id === 'geteilt')) return <div className="page-container narrow-page"><ArithmeticPractice kind={exercise.id} /></div>
 
   return (
     <div className="page-container narrow-page">

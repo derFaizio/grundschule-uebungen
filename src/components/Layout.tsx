@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useGame } from '../game/useGame'
+import './Layout.css'
 
 export function Layout() {
   const { totalStars, state } = useGame()

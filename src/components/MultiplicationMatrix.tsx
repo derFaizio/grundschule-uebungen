@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useGame } from '../game/useGame'
 import { playAnswerFeedback } from './audioFeedback'
 import { selectCards, starsForScore } from './matrixGame'
+import './MultiplicationMatrix.css'
 
 type CardResult = 'solved' | 'missed'
 type Phase = 'answering' | 'correct' | 'missed' | 'complete'

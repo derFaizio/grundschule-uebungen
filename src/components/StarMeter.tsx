@@ -1,3 +1,5 @@
+import './StarMeter.css'
+
 export function StarMeter({ value }: { value: number }) {
   return (
     <div className="star-meter" aria-label={`${value} von 3 Sternen`}>

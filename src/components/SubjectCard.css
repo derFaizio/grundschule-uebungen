@@ -1,0 +1,20 @@
+.subject-card { padding: 25px; background: #fff; border: 1px solid #ece8f0; border-radius: 23px; box-shadow: 0 6px 24px rgba(53,44,74,.06); transition: transform .2s, box-shadow .2s; }
+.subject-card:hover { transform: translateY(-5px); box-shadow: 0 13px 30px rgba(53,44,74,.1); }
+.subject-visual { height: 100px; border-radius: 16px; display: grid; place-items: center; background: var(--subject-soft); position: relative; font-size: 51px; }
+.floating-shape { position: absolute; right: 18px; top: 13px; color: var(--subject); font-size: 22px; opacity: .6; }
+.subject-copy h3 { font-size: 27px; margin-top: 18px; }
+.subject-copy p { color: var(--muted); font-size: 14px; min-height: 46px; }
+.progress-row { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 700; margin: 17px 0 7px; }
+.mini-stars { font-size: 16px; }
+.progress-track { height: 7px; border-radius: 99px; background: #edeaf1; overflow: hidden; }
+.progress-track span { display: block; height: 100%; min-width: 3px; background: var(--subject); border-radius: inherit; }
+.card-action { margin-top: 22px; display: flex; justify-content: space-between; color: var(--subject); font-weight: 800; }
+
+@media (max-width: 760px) {
+  .subject-card { display: grid; grid-template-columns: 90px 1fr; column-gap: 18px; padding: 20px; }
+  .subject-visual { height: 90px; grid-row: span 4; }
+  .subject-copy h3 { margin-top: 2px; }
+  .subject-copy p { min-height: 0; }
+  .progress-row { margin-top: 10px; }
+  .card-action { margin-top: 13px; }
+}

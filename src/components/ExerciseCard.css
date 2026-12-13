@@ -1,0 +1,12 @@
+.exercise-grid { display: grid; gap: 16px; }
+.exercise-card { padding: 20px 25px; display: grid; grid-template-columns: 66px 1fr auto; gap: 20px; align-items: center; background: #fff; border: 1px solid #ece8f0; border-radius: 19px; box-shadow: 0 3px 14px rgba(53,44,74,.04); transition: transform .15s, border-color .15s; }
+.exercise-card:hover { transform: translateX(5px); border-color: var(--subject); }
+.exercise-icon { width: 66px; height: 66px; display: grid; place-items: center; border-radius: 17px; font-size: 31px; }
+.exercise-copy h3 { font-size: 22px; }
+.exercise-copy p { color: var(--muted); font-size: 14px; }
+.exercise-arrow { color: var(--subject); font-size: 24px; }
+
+@media (max-width: 760px) {
+  .exercise-card { grid-template-columns: 55px 1fr auto; padding: 16px; gap: 13px; }
+  .exercise-icon { width: 55px; height: 55px; font-size: 26px; }
+}
