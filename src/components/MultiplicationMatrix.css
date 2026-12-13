@@ -1,10 +1,12 @@
 .matrix-page { width: 100%; }
 .matrix-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 24px; }
 .matrix-hero h1 { font-size: 42px; }
+.matrix-title-row { display: flex; align-items: center; gap: 10px; }
 .matrix-hero > div > p { color: var(--muted); margin-top: 6px; }
 .matrix-progress { min-width: 190px; text-align: right; }
-.matrix-progress > div { display: flex; justify-content: flex-end; gap: 7px; }
-.matrix-progress span { width: 31px; height: 9px; border-radius: 8px; background: #e5e0eb; }
+.matrix-progress > div { display: flex; justify-content: flex-end; gap: 4px; }
+.matrix-progress span { width: 20px; height: 9px; border-radius: 8px; background: #e5e0eb; }
+.matrix-configuration-card .worksheet-advanced:not([hidden]) { max-width: 520px; margin: -10px 0 22px; padding: 15px 18px; border: 1px solid #eee5e7; border-radius: 16px; background: #fff; box-shadow: 0 7px 22px rgba(73,52,91,.07); }
 .matrix-progress span.done { background: var(--subject); }
 .matrix-progress span.current { background: var(--yellow); box-shadow: 0 0 0 3px #fff5d5; }
 .matrix-progress p { font-size: 12px; font-weight: 700; }

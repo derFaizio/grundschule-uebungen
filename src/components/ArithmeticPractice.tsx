@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useGame } from '../game/useGame'
+import { ArithmeticComplexitySettings, ComplexityConfigurationButton } from './ArithmeticComplexitySettings'
 import { playAnswerFeedback } from './audioFeedback'
-import { buildArithmeticQuestions, starsForScore, type ArithmeticKind, type Difficulty, type TableChoice } from './arithmeticGame'
+import { buildArithmeticQuestions, starsForScore, type ArithmeticKind, type ArithmeticOptions, type Difficulty, type TableChoice } from './arithmeticGame'
 import './ArithmeticPractice.css'
 
 type Phase = 'choose' | 'practice' | 'complete'
@@ -24,6 +25,38 @@ const difficulties: Array<{ id: Difficulty; title: string; description: string; 
   { id: 'medium', title: 'Mittel', description: 'Ein guter Mix mit Auswahlantworten', icon: '🚀' },
   { id: 'hard', title: 'Schwer', description: 'Große Zahlen – Antwort selbst eintippen', icon: '🏔️' },
 ]
+
+const PRACTICE_SESSION_KEY = 'mathe-druckbogen-settings'
+const defaultCounts: Record<ArithmeticKind, number> = { einmaleins: 10, 'plus-minus': 8, geteilt: 6 }
+
+type PracticeConfiguration = { difficulty: Difficulty; options: ArithmeticOptions }
+type StoredPracticeSetting = PracticeConfiguration & { enabled?: boolean; count?: number }
+
+function loadPracticeConfiguration(kind: ArithmeticKind): PracticeConfiguration {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(PRACTICE_SESSION_KEY) ?? '{}') as Record<string, StoredPracticeSetting>
+    const saved = stored[kind]
+    if (saved && difficulties.some((item) => item.id === saved.difficulty)) return { difficulty: saved.difficulty, options: saved.options ?? {} }
+  } catch {
+    // Fall back to the central medium preset when session storage is unavailable.
+  }
+  return { difficulty: 'medium', options: {} }
+}
+
+function storePracticeConfiguration(kind: ArithmeticKind, configuration: PracticeConfiguration) {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(PRACTICE_SESSION_KEY) ?? '{}') as Record<string, StoredPracticeSetting>
+    const previous = stored[kind]
+    stored[kind] = {
+      enabled: previous?.enabled ?? true,
+      count: previous?.count ?? defaultCounts[kind],
+      ...configuration,
+    }
+    sessionStorage.setItem(PRACTICE_SESSION_KEY, JSON.stringify(stored))
+  } catch {
+    // Exercise progress remains usable when session storage is unavailable.
+  }
+}
 
 const copyByKind: Record<ArithmeticKind, ExerciseCopy> = {
   einmaleins: {
@@ -63,10 +96,12 @@ function equationFor(kind: ArithmeticKind, operator: string, left: number, right
 export function ArithmeticPractice({ kind }: { kind: ArithmeticKind }) {
   const { awardStars } = useGame()
   const copy = copyByKind[kind]
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium')
+  const [configuration, setConfiguration] = useState<PracticeConfiguration>(() => loadPracticeConfiguration(kind))
+  const { difficulty, options } = configuration
+  const [configurationOpen, setConfigurationOpen] = useState(false)
   const [table, setTable] = useState<TableChoice>('mixed')
   const [phase, setPhase] = useState<Phase>('choose')
-  const [questions, setQuestions] = useState(() => buildArithmeticQuestions(kind, 'medium', 'mixed'))
+  const [questions, setQuestions] = useState(() => buildArithmeticQuestions(kind, configuration.difficulty, 'mixed', 10, configuration.options))
   const [round, setRound] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const [answerCorrect, setAnswerCorrect] = useState(false)
@@ -85,8 +120,12 @@ export function ArithmeticPractice({ kind }: { kind: ArithmeticKind }) {
   const difficultyLabel = difficulties.find((item) => item.id === difficulty)?.title ?? 'Mittel'
   const correctToken = isDivision ? `${question?.answer}-${question?.remainder}` : String(question?.answer)
 
+  useEffect(() => {
+    storePracticeConfiguration(kind, configuration)
+  }, [configuration, kind])
+
   const start = () => {
-    setQuestions(buildArithmeticQuestions(kind, difficulty, table))
+    setQuestions(buildArithmeticQuestions(kind, difficulty, table, 10, options))
     setRound(0)
     setSelected(null)
     setAnswerCorrect(false)
@@ -158,16 +197,35 @@ export function ArithmeticPractice({ kind }: { kind: ArithmeticKind }) {
             <div className="arithmetic-mascot" aria-hidden="true">{copy.mascot}</div>
           </div>
           <div className="difficulty-picker">
-            <div className="difficulty-picker-head"><div><span>Wähle dein Training</span><h2>Wie schwer soll es sein?</h2></div><strong>10 Aufgaben</strong></div>
+            <div className="difficulty-picker-head">
+              <div><span>Wähle dein Training</span><h2>Wie schwer soll es sein?</h2></div>
+              <div className="difficulty-picker-actions">
+                <strong>10 Aufgaben</strong>
+                <ComplexityConfigurationButton
+                  open={configurationOpen}
+                  label={copy.title}
+                  controls={`${kind}-practice-complexity`}
+                  onClick={() => setConfigurationOpen((open) => !open)}
+                />
+              </div>
+            </div>
             <div className="difficulty-options" role="radiogroup" aria-label="Schwierigkeitsgrad">
               {difficulties.map((item) => (
-                <button type="button" role="radio" aria-checked={difficulty === item.id} className={difficulty === item.id ? 'selected' : ''} onClick={() => setDifficulty(item.id)} key={item.id}>
+                <button type="button" role="radio" aria-checked={difficulty === item.id} className={difficulty === item.id ? 'selected' : ''} onClick={() => setConfiguration((current) => ({ ...current, difficulty: item.id }))} key={item.id}>
                   <span className="difficulty-icon" aria-hidden="true">{item.icon}</span>
                   <span><strong>{item.title}</strong><small>{item.description}</small></span>
                   <i aria-hidden="true">✓</i>
                 </button>
               ))}
             </div>
+            <ArithmeticComplexitySettings
+              id={`${kind}-practice-complexity`}
+              kind={kind}
+              difficulty={difficulty}
+              options={options}
+              open={configurationOpen}
+              onChange={(nextOptions) => setConfiguration((current) => ({ ...current, options: nextOptions }))}
+            />
             {isMultiplication && (
               <div className="arithmetic-table-choice">
                 <h3>Welche Reihe?</h3>
@@ -201,8 +259,8 @@ export function ArithmeticPractice({ kind }: { kind: ArithmeticKind }) {
 
             {inputMode ? (
               <form className={`typed-answer-form ${isDivision ? 'with-remainder' : ''}`} onSubmit={submitInput}>
-                <label><span>{isDivision ? 'Ergebnis' : 'Deine Antwort'}</span><input ref={firstInputRef} autoFocus type="number" min="0" inputMode="numeric" value={entry} onChange={(event) => setEntry(event.target.value)} disabled={answered} aria-label={isDivision ? 'Ganzzahliges Ergebnis' : 'Deine Antwort'} placeholder="?" /></label>
-                {isDivision && <><strong>Rest</strong><label><span>Rest</span><input type="number" min="0" inputMode="numeric" value={remainderEntry} onChange={(event) => setRemainderEntry(event.target.value)} disabled={answered} aria-label="Rest" placeholder="?" /></label></>}
+                <label><span>{isDivision ? 'Ergebnis' : 'Deine Antwort'}</span><input ref={firstInputRef} autoFocus type="text" inputMode="numeric" pattern="[0-9]+" value={entry} onChange={(event) => { if (/^[0-9]*$/.test(event.target.value)) setEntry(event.target.value) }} disabled={answered} aria-label={isDivision ? 'Ganzzahliges Ergebnis' : 'Deine Antwort'} placeholder="?" /></label>
+                {isDivision && <><strong>Rest</strong><label><span>Rest</span><input type="text" inputMode="numeric" pattern="[0-9]+" value={remainderEntry} onChange={(event) => { if (/^[0-9]*$/.test(event.target.value)) setRemainderEntry(event.target.value) }} disabled={answered} aria-label="Rest" placeholder="?" /></label></>}
                 <button className="primary-button" type="submit" disabled={answered || entry === '' || (isDivision && remainderEntry === '')}>Prüfen <span>✓</span></button>
               </form>
             ) : isDivision ? (

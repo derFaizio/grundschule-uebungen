@@ -1,7 +1,23 @@
+import difficultyConfiguration from '../config/arithmeticDifficulty.json'
+
 export type Difficulty = 'easy' | 'medium' | 'hard'
 export type ArithmeticKind = 'einmaleins' | 'plus-minus' | 'geteilt'
 export type TableChoice = number | 'mixed'
 export type DivisionChoice = { answer: number; remainder: number }
+export type CarryMode = 'mixed' | 'with' | 'without'
+export type RemainderMode = 'mixed' | 'with' | 'without'
+export type ArithmeticOptions = {
+  factorMin?: number
+  factorMax?: number
+  numberMin?: number
+  numberMax?: number
+  carry?: CarryMode
+  dividendMin?: number
+  dividendMax?: number
+  divisorMin?: number
+  divisorMax?: number
+  remainder?: RemainderMode
+}
 
 export type ArithmeticQuestion = {
   left: number
@@ -14,6 +30,11 @@ export type ArithmeticQuestion = {
 }
 
 const ROUND_COUNT = 10
+const complexityPresets = difficultyConfiguration as Record<ArithmeticKind, Record<Difficulty, ArithmeticOptions>>
+
+export function arithmeticDefaults(kind: ArithmeticKind, difficulty: Difficulty): ArithmeticOptions {
+  return complexityPresets[kind][difficulty]
+}
 
 function randomInteger(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min
@@ -43,33 +64,63 @@ function answerChoices(answer: number, max = 1000) {
   return shuffle([answer, ...wrongAnswers])
 }
 
-function multiplicationQuestions(difficulty: Difficulty, table: TableChoice): ArithmeticQuestion[] {
-  const maxFactor = difficulty === 'easy' ? 5 : 10
-  const minFactor = difficulty === 'hard' ? 4 : 1
-  return shuffle(Array.from({ length: ROUND_COUNT }, (_, index) => {
+function multiplicationQuestions(difficulty: Difficulty, table: TableChoice, count: number, options: ArithmeticOptions): ArithmeticQuestion[] {
+  const defaults = arithmeticDefaults('einmaleins', difficulty)
+  const maxFactor = options.factorMax ?? defaults.factorMax ?? 10
+  const minFactor = Math.min(options.factorMin ?? defaults.factorMin ?? 1, maxFactor)
+  return shuffle(Array.from({ length: count }, () => {
     const left = table === 'mixed' ? randomInteger(minFactor, maxFactor) : table
-    const right = 1 + (index % maxFactor)
+    const right = randomInteger(minFactor, maxFactor)
     const answer = left * right
     return { left, right, operator: '×' as const, answer, choices: answerChoices(answer, 100) }
   }))
 }
 
-function plusMinusQuestions(difficulty: Difficulty): ArithmeticQuestion[] {
-  const ranges = {
-    easy: { min: 2, max: 30, secondMax: 15 },
-    medium: { min: 12, max: 250, secondMax: 120 },
-    hard: { min: 80, max: 999, secondMax: 480 },
-  }[difficulty]
+function usesCarry(operator: '+' | '−', left: number, right: number) {
+  let carry = 0
+  while (left > 0 || right > 0) {
+    const leftDigit = left % 10
+    const rightDigit = right % 10
+    if (operator === '+') {
+      if (leftDigit + rightDigit + carry >= 10) return true
+      carry = 0
+    } else {
+      if (leftDigit - carry < rightDigit) return true
+      carry = 0
+    }
+    left = Math.floor(left / 10)
+    right = Math.floor(right / 10)
+  }
+  return operator === '+' && carry === 1
+}
 
-  return Array.from({ length: ROUND_COUNT }, (_, index) => {
-    const operator = (index + randomInteger(0, 1)) % 2 === 0 ? '+' : '−'
-    let left = randomInteger(ranges.min, ranges.max)
-    let right = randomInteger(ranges.min, Math.min(ranges.secondMax, ranges.max))
-    if (operator === '+' && left + right > 1000) right = 1000 - left
+function plusMinusQuestion(difficulty: Difficulty, index: number, options: ArithmeticOptions): ArithmeticQuestion {
+  const defaults = arithmeticDefaults('plus-minus', difficulty)
+  const max = options.numberMax ?? defaults.numberMax ?? 250
+  const min = Math.min(options.numberMin ?? defaults.numberMin ?? 1, max)
+  const carry = options.carry ?? 'mixed'
+  const preferredOperator = (index + randomInteger(0, 1)) % 2 === 0 ? '+' : '−'
+
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const operator = attempt < 2 ? preferredOperator : randomInteger(0, 1) === 0 ? '+' : '−'
+    let left = randomInteger(min, max)
+    let right = randomInteger(min, max)
     if (operator === '−' && left < right) [left, right] = [right, left]
-    const answer = operator === '+' ? left + right : left - right
-    return { left, right, operator, answer, choices: answerChoices(answer) }
-  })
+    const hasCarry = usesCarry(operator, left, right)
+    if (carry === 'mixed' || (carry === 'with') === hasCarry) {
+      const answer = operator === '+' ? left + right : left - right
+      return { left, right, operator, answer, choices: answerChoices(answer) }
+    }
+  }
+
+  const left = min
+  const right = min
+  const answer = left + right
+  return { left, right, operator: '+' as const, answer, choices: answerChoices(answer) }
+}
+
+function plusMinusQuestions(difficulty: Difficulty, count: number, options: ArithmeticOptions): ArithmeticQuestion[] {
+  return Array.from({ length: count }, (_, index) => plusMinusQuestion(difficulty, index, options))
 }
 
 function divisionChoices(answer: number, remainder: number, divisor: number): DivisionChoice[] {
@@ -88,32 +139,39 @@ function divisionChoices(answer: number, remainder: number, divisor: number): Di
   return shuffle([...choices.values()])
 }
 
-function divisionQuestions(difficulty: Difficulty): ArithmeticQuestion[] {
+function divisionQuestions(difficulty: Difficulty, count: number, options: ArithmeticOptions): ArithmeticQuestion[] {
+  const defaults = arithmeticDefaults('geteilt', difficulty)
   const config = {
-    easy: { dividendMin: 8, dividendMax: 50, divisorMin: 2, divisorMax: 5 },
-    medium: { dividendMin: 25, dividendMax: 250, divisorMin: 3, divisorMax: 9 },
-    hard: { dividendMin: 120, dividendMax: 1000, divisorMin: 4, divisorMax: 12 },
-  }[difficulty]
+    dividendMin: options.dividendMin ?? defaults.dividendMin ?? 1,
+    dividendMax: options.dividendMax ?? defaults.dividendMax ?? 250,
+    divisorMin: options.divisorMin ?? defaults.divisorMin ?? 2,
+    divisorMax: options.divisorMax ?? defaults.divisorMax ?? 9,
+  }
+  const remainderMode = options.remainder ?? 'mixed'
 
-  return Array.from({ length: ROUND_COUNT }, (_, index) => {
-    const right = randomInteger(config.divisorMin, config.divisorMax)
+  return Array.from({ length: count }, (_, index) => {
+    const right = randomInteger(config.divisorMin, Math.min(config.divisorMax, config.dividendMax))
     let left = randomInteger(config.dividendMin, config.dividendMax)
-    let remainder = left % right
-    if (index % 3 !== 0 && remainder === 0) {
-      remainder = randomInteger(1, right - 1)
-      left = Math.floor(left / right) * right + remainder
-      if (left > config.dividendMax) left -= right
+    const shouldHaveRemainder = remainderMode === 'with' || (remainderMode === 'mixed' && index % 3 !== 0)
+    if (!shouldHaveRemainder) {
+      left = Math.max(config.dividendMin, Math.floor(left / right) * right)
+      if (left < config.dividendMin) left = Math.ceil(config.dividendMin / right) * right
+      left = Math.min(left, Math.floor(config.dividendMax / right) * right)
+    } else if (left % right === 0) {
+      const next = left + 1
+      left = next <= config.dividendMax ? next : Math.max(config.dividendMin, left - 1)
     }
     const answer = Math.floor(left / right)
-    remainder = left % right
+    const remainder = left % right
     return { left, right, operator: '÷', answer, remainder, divisionChoices: divisionChoices(answer, remainder, right) }
   })
 }
 
-export function buildArithmeticQuestions(kind: ArithmeticKind, difficulty: Difficulty, table: TableChoice = 'mixed') {
-  if (kind === 'einmaleins') return multiplicationQuestions(difficulty, table)
-  if (kind === 'plus-minus') return plusMinusQuestions(difficulty)
-  return divisionQuestions(difficulty)
+export function buildArithmeticQuestions(kind: ArithmeticKind, difficulty: Difficulty, table: TableChoice = 'mixed', count = ROUND_COUNT, options: ArithmeticOptions = {}) {
+  const questionCount = Math.max(0, Math.floor(count))
+  if (kind === 'einmaleins') return multiplicationQuestions(difficulty, table, questionCount, options)
+  if (kind === 'plus-minus') return plusMinusQuestions(difficulty, questionCount, options)
+  return divisionQuestions(difficulty, questionCount, options)
 }
 
 export const starsForScore = (score: number) => score >= 9 ? 3 : score >= 6 ? 2 : score >= 3 ? 1 : 0

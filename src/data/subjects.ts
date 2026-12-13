@@ -42,12 +42,13 @@ export const subjects: Subject[] = [
     id: 'mathe', name: 'Mathe', tagline: 'Zahlen, Formen & knifflige Aufgaben', icon: '🔢', color: '#df6f38', softColor: '#fff0e6',
     exercises: [
       { id: 'einmaleins', title: 'Einmaleins', description: 'Malnehmen leicht gemacht', icon: '✖️' },
-      { id: 'mal-matrix', title: 'Mal-Matrix', description: '5 Karten in der 10 × 10 Tabelle aufdecken', icon: '🎴' },
+      { id: 'mal-matrix', title: 'Mal-Matrix', description: '10 Karten in der 10 × 10 Tabelle aufdecken', icon: '🎴' },
       { id: 'plus-minus', title: 'Plus & Minus', description: 'Rechnen bis 1000', icon: '➕' },
       { id: 'geteilt', title: 'Geteilt', description: 'Zahlen fair verteilen', icon: '➗' },
       { id: 'textaufgaben', title: 'Textaufgaben', description: 'Rechenrätsel lösen', icon: '💡' },
       { id: 'uhrzeit-geld', title: 'Uhrzeit & Geld', description: 'Im Alltag sicher rechnen', icon: '🕓' },
       { id: 'geometrie', title: 'Geometrie', description: 'Formen entdecken', icon: '📐' },
+      { id: 'druckbogen', title: 'Druckbogen', description: 'Deinen eigenen Mathe-Mix ausdrucken', icon: '🖨️' },
     ],
   },
 ]

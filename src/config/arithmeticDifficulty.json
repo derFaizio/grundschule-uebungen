@@ -1,0 +1,17 @@
+{
+  "einmaleins": {
+    "easy": { "factorMin": 1, "factorMax": 5 },
+    "medium": { "factorMin": 1, "factorMax": 10 },
+    "hard": { "factorMin": 4, "factorMax": 9 }
+  },
+  "plus-minus": {
+    "easy": { "numberMin": 2, "numberMax": 30, "carry": "mixed" },
+    "medium": { "numberMin": 12, "numberMax": 250, "carry": "mixed" },
+    "hard": { "numberMin": 80, "numberMax": 999, "carry": "mixed" }
+  },
+  "geteilt": {
+    "easy": { "dividendMin": 8, "dividendMax": 50, "divisorMin": 2, "divisorMax": 5, "remainder": "mixed" },
+    "medium": { "dividendMin": 25, "dividendMax": 250, "divisorMin": 3, "divisorMax": 9, "remainder": "mixed" },
+    "hard": { "dividendMin": 120, "dividendMax": 1000, "divisorMin": 4, "divisorMax": 12, "remainder": "mixed" }
+  }
+}

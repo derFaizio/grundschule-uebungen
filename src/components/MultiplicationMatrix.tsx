@@ -1,15 +1,39 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useGame } from '../game/useGame'
+import { ArithmeticComplexitySettings, ComplexityConfigurationButton } from './ArithmeticComplexitySettings'
 import { playAnswerFeedback } from './audioFeedback'
+import type { ArithmeticOptions } from './arithmeticGame'
 import { selectCards, starsForScore } from './matrixGame'
 import './MultiplicationMatrix.css'
 
 type CardResult = 'solved' | 'missed'
 type Phase = 'answering' | 'correct' | 'missed' | 'complete'
 
-const CARD_COUNT = 5
+const CARD_COUNT = 10
 const MAX_ATTEMPTS = 3
+const MATRIX_SESSION_KEY = 'mathe-druckbogen-settings'
+
+type StoredMatrixSetting = { enabled?: boolean; count?: number; difficulty?: 'easy' | 'medium' | 'hard'; options?: ArithmeticOptions }
+
+function loadMatrixOptions(): ArithmeticOptions {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(MATRIX_SESSION_KEY) ?? '{}') as Record<string, StoredMatrixSetting>
+    return stored.einmaleins?.options ?? {}
+  } catch {
+    return {}
+  }
+}
+
+function storeMatrixOptions(options: ArithmeticOptions) {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(MATRIX_SESSION_KEY) ?? '{}') as Record<string, StoredMatrixSetting>
+    stored.einmaleins = { enabled: stored.einmaleins?.enabled ?? true, count: stored.einmaleins?.count ?? 10, difficulty: stored.einmaleins?.difficulty ?? 'medium', options }
+    sessionStorage.setItem(MATRIX_SESSION_KEY, JSON.stringify(stored))
+  } catch {
+    // The game remains usable when session storage is unavailable.
+  }
+}
 
 function keyFor(row: number, column: number) {
   return `${row}-${column}`
@@ -17,20 +41,26 @@ function keyFor(row: number, column: number) {
 
 export function MultiplicationMatrix() {
   const { awardStars } = useGame()
-  const [cards, setCards] = useState(() => selectCards(CARD_COUNT))
+  const [complexityOptions, setComplexityOptions] = useState<ArithmeticOptions>(loadMatrixOptions)
+  const [configurationOpen, setConfigurationOpen] = useState(false)
+  const [cards, setCards] = useState(() => selectCards(CARD_COUNT, Math.random, complexityOptions))
   const [round, setRound] = useState(0)
   const [answer, setAnswer] = useState('')
   const [attempts, setAttempts] = useState(0)
   const [phase, setPhase] = useState<Phase>('answering')
   const [results, setResults] = useState<Record<string, CardResult>>({})
+  const [correctCount, setCorrectCount] = useState(0)
   const [feedback, setFeedback] = useState('')
   const [selecting, setSelecting] = useState(true)
   const inputRef = useRef<HTMLInputElement>(null)
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const selectionTimer = useRef<number | undefined>(undefined)
   const current = cards[round]
-  const solvedCount = Object.values(results).filter((result) => result === 'solved').length
-  const stars = starsForScore(solvedCount)
+  const stars = starsForScore(correctCount)
+
+  useEffect(() => {
+    storeMatrixOptions(complexityOptions)
+  }, [complexityOptions])
 
   const focusAnswer = () => window.setTimeout(() => inputRef.current?.focus(), 0)
   const finishSelection = () => {
@@ -59,6 +89,7 @@ export function MultiplicationMatrix() {
     if (answer.trim() !== '' && Number.isInteger(numericAnswer) && numericAnswer === current.product) {
       playAnswerFeedback('correct')
       setResults((previous) => ({ ...previous, [current.key]: 'solved' }))
+      setCorrectCount((count) => count + 1)
       setPhase('correct')
       setFeedback('Richtig! Die Karte wird umgedreht.')
       return
@@ -94,16 +125,22 @@ export function MultiplicationMatrix() {
     finishSelection()
   }
 
-  const restart = () => {
+  const restart = (nextOptions: ArithmeticOptions = complexityOptions) => {
     setSelecting(true)
-    setCards(selectCards(CARD_COUNT))
+    setCards(selectCards(CARD_COUNT, Math.random, nextOptions))
     setRound(0)
     setAnswer('')
     setAttempts(0)
     setPhase('answering')
     setResults({})
+    setCorrectCount(0)
     setFeedback('')
     finishSelection()
+  }
+
+  const updateComplexity = (options: ArithmeticOptions) => {
+    setComplexityOptions(options)
+    restart(options)
   }
 
   return (
@@ -115,24 +152,43 @@ export function MultiplicationMatrix() {
       <header className="matrix-hero">
         <div>
           <span className="section-kicker">Mathe · 1 bis 10</span>
-          <h1>Mal-Matrix</h1>
-          <p>Finde 5 Aufgaben in der Tabelle. Schwierige Karten tauchen häufiger auf.</p>
+          <div className="matrix-title-row">
+            <h1>Mal-Matrix</h1>
+            <ComplexityConfigurationButton
+              open={configurationOpen}
+              label="Mal-Matrix"
+              controls="matrix-complexity"
+              onClick={() => setConfigurationOpen((open) => !open)}
+            />
+          </div>
+          <p>Finde 10 Aufgaben in der Tabelle. Schwierige Karten tauchen häufiger auf.</p>
         </div>
         <div className="matrix-progress" aria-label={`Runde ${Math.min(round + 1, CARD_COUNT)} von ${CARD_COUNT}`}>
           <div>{cards.map((_, index) => <span key={index} className={index < round || phase === 'complete' ? 'done' : index === round ? 'current' : ''} />)}</div>
-          <p>{phase === 'complete' ? 'Alle 5 Karten gespielt' : `Runde ${round + 1} von ${CARD_COUNT}`}</p>
+          <p>{phase === 'complete' ? 'Alle 10 Karten gespielt' : `Runde ${round + 1} von ${CARD_COUNT}`}</p>
         </div>
       </header>
+
+      <div className="matrix-configuration-card">
+        <ArithmeticComplexitySettings
+          id="matrix-complexity"
+          kind="einmaleins"
+          difficulty="medium"
+          options={complexityOptions}
+          open={configurationOpen}
+          onChange={updateComplexity}
+        />
+      </div>
 
       {phase === 'complete' ? (
         <section className="matrix-complete" aria-labelledby="completion-title">
           <div className="completion-icon" aria-hidden="true">🏆</div>
           <span className="section-kicker">Geschafft!</span>
-          <h2 id="completion-title">Du hast alle 5 Karten gespielt.</h2>
-          <div className="completion-score"><strong>{solvedCount}</strong><span>von {CARD_COUNT} richtig</span></div>
+          <h2 id="completion-title">Du hast alle 10 Karten gespielt.</h2>
+          <div className="completion-score"><strong>{correctCount}</strong><span>von {CARD_COUNT} richtig</span></div>
           <div className="completion-stars" aria-label={`${stars} von 3 Sternen`}>{[0, 1, 2].map((star) => <span key={star} className={star < stars ? 'earned' : ''}>★</span>)}</div>
-          <p>{solvedCount === CARD_COUNT ? 'Perfekt! Deine Matrix ist komplett aufgedeckt.' : 'Jeder Versuch macht dich fitter. Beim nächsten Mal schaffst du noch mehr.'}</p>
-          <button className="primary-button" type="button" onClick={restart}>Noch einmal spielen <span>↻</span></button>
+          <p>{correctCount === CARD_COUNT ? 'Perfekt! Deine Matrix ist komplett aufgedeckt.' : 'Jeder Versuch macht dich fitter. Beim nächsten Mal schaffst du noch mehr.'}</p>
+          <button className="primary-button" type="button" onClick={() => restart()}>Noch einmal spielen <span>↻</span></button>
           <Link className="text-button" to="/mathe">Zurück zu Mathe</Link>
         </section>
       ) : (
@@ -168,8 +224,8 @@ export function MultiplicationMatrix() {
               {phase === 'answering' ? (
                 <form onSubmit={checkAnswer}>
                   <div className="matrix-answer-row">
-                    <input ref={inputRef} autoFocus disabled={selecting} type="text" inputMode="numeric" pattern="[0-9]*" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Antwort" aria-label="Deine Antwort" aria-describedby="matrix-feedback" />
-                    <button type="submit" disabled={selecting}>Prüfen</button>
+                    <input ref={inputRef} autoFocus disabled={selecting} type="text" inputMode="numeric" pattern="[0-9]+" value={answer} onChange={(event) => { if (/^[0-9]*$/.test(event.target.value)) setAnswer(event.target.value) }} placeholder="Antwort" aria-label="Deine Antwort" aria-describedby="matrix-feedback" />
+                    <button type="submit" disabled={selecting || answer === ''}>Prüfen</button>
                   </div>
                 </form>
               ) : <p className="revealed-equation">{current.row} × {current.column} = <strong>{current.product}</strong></p>}

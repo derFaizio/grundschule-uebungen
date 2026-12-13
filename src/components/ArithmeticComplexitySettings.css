@@ -1,0 +1,19 @@
+.worksheet-config-button { width: 34px; height: 34px; padding: 0; border: 1px solid #dcd3e2; border-radius: 10px; background: #fff; color: var(--muted); font-size: 16px; }
+.worksheet-config-button.selected { border-color: var(--subject); background: var(--subject-soft); color: var(--subject); }
+.worksheet-advanced { display: grid; gap: 9px; margin-top: 11px; padding-top: 11px; border-top: 1px dashed #e4d8d4; }
+.worksheet-advanced[hidden] { display: none; }
+.worksheet-advanced > strong { color: var(--subject); font-size: 10px; letter-spacing: .55px; text-transform: uppercase; }
+.worksheet-range { display: grid; grid-template-columns: 1fr 60px 10px 60px; align-items: end; gap: 5px; }
+.worksheet-range > span, .worksheet-select > span { color: var(--muted); font-size: 10px; font-weight: 800; }
+.worksheet-range > span { align-self: center; }
+.worksheet-range label small { display: block; margin: 0 0 3px 2px; color: var(--muted); font-size: 8px; }
+.worksheet-range input, .worksheet-select select { width: 100%; height: 31px; border: 1px solid #dcd3e2; border-radius: 8px; background: #fff; color: var(--ink); font: 700 11px 'Nunito', sans-serif; outline: 0; }
+.worksheet-range input { padding: 0 5px; text-align: center; }
+.worksheet-range input:focus, .worksheet-select select:focus { border-color: var(--subject); box-shadow: 0 0 0 2px var(--subject-soft); }
+.worksheet-range > i { padding-bottom: 7px; color: var(--muted); font-style: normal; text-align: center; }
+.worksheet-select { display: grid; grid-template-columns: 1fr 166px; align-items: center; gap: 5px; }
+.worksheet-select select { padding: 0 8px; }
+@media (max-width: 600px) {
+  .worksheet-range { grid-template-columns: minmax(90px, 1fr) 58px 8px 58px; }
+  .worksheet-select { grid-template-columns: minmax(90px, 1fr) 145px; }
+}
